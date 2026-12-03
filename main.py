@@ -1,8 +1,16 @@
 import os
+import logging
 
 import spotipy
 from dotenv import load_dotenv
 from spotipy.oauth2 import SpotifyOAuth
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
@@ -14,15 +22,17 @@ sp = spotipy.Spotify(auth_manager=SpotifyOAuth(
     cache_path=".cache",
     show_dialog=True
 ))
-print("CURRENT USER:", sp.current_user())
-print("TOKEN SCOPE:", sp.auth_manager.get_cached_token()["scope"])
+
+current_user = sp.current_user()
+logger.debug("CURRENT USER: %s", current_user)
+logger.debug("TOKEN SCOPE: %s", sp.auth_manager.get_cached_token()["scope"])
 
 playlist = sp.current_user_playlist_create(
     name="Fast Driving Playlist",
     public=False
 )
 
-print("Playlist created:", playlist["id"])
+logger.info("Playlist created: %s", playlist["id"])
 track_uris = []
 
 with open("songs.txt", "r", encoding="utf-8") as f:
@@ -49,13 +59,14 @@ for song in songs:
 
         if tracks:
             track_uris.append(tracks[0]["uri"])
-            print("Found:", tracks[0]["name"])
+            logger.info("Found: %s", tracks[0]["name"])
         else:
-            print("Not found:", song)
+            logger.warning("Not found: %s", song)
 
     except Exception as e:
-        print("Search failed for:", song, "| Error:", e)
-print("TOTAL TRACKS FOUND:", len(track_uris))
+        logger.error("Search failed for: %s | Error: %s", song, e)
+
+logger.info("TOTAL TRACKS FOUND: %d", len(track_uris))
 
 if track_uris:
     for i in range(0, len(track_uris), 100):
@@ -64,5 +75,5 @@ if track_uris:
             track_uris[i:i+100]
         )
 
-print("UPLOAD COMPLETE")
-print("Playlist created successfully!")
+logger.info("UPLOAD COMPLETE")
+logger.info("Playlist created successfully!")
